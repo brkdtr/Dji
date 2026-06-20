@@ -18,70 +18,70 @@
             --transition-fast: 0.15s ease;
             --transition-normal: 0.25s ease;
             
-            /* Theme default: Koyu Mod (Dark) */
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --bg-card: #1e293b;
-            --bg-card-hover: #334155;
-            --border-color: #334155;
-            --border-glow: rgba(96,165,250,0.15);
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --accent-blue: #60a5fa;
-            --accent-blue-glow: rgba(96,165,250,0.15);
-            --accent-cyan: #22d3ee;
+            /* Theme default: Koyu Mod (Dark - OLED/IPS friendly Pure Black) */
+            --bg-primary: #000000;
+            --bg-secondary: #0c0c0e;
+            --bg-card: #0c0c0e;
+            --bg-card-hover: #1a1a1d;
+            --border-color: #222226;
+            --border-glow: rgba(255,255,255,0.06);
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a5;
+            --text-muted: #55555a;
+            --accent-blue: #3b82f6;
+            --accent-blue-glow: rgba(59,130,246,0.1);
+            --accent-cyan: #06b6d4;
             
             --green: #4ade80;
-            --green-bg: rgba(74,222,128,0.1);
-            --green-border: rgba(74,222,128,0.25);
+            --green-bg: rgba(74,222,128,0.05);
+            --green-border: rgba(74,222,128,0.2);
             
             --yellow: #fbbf24;
-            --yellow-bg: rgba(251,191,36,0.1);
-            --yellow-border: rgba(251,191,36,0.25);
+            --yellow-bg: rgba(251,191,36,0.05);
+            --yellow-border: rgba(251,191,36,0.2);
 
             --orange: #f97316;
-            --orange-bg: rgba(249,115,22,0.1);
-            --orange-border: rgba(249,115,22,0.25);
+            --orange-bg: rgba(249,115,22,0.05);
+            --orange-border: rgba(249,115,22,0.2);
             
             --red: #f87171;
-            --red-bg: rgba(248,113,113,0.1);
-            --red-border: rgba(248,113,113,0.25);
+            --red-bg: rgba(248,113,113,0.05);
+            --red-border: rgba(248,113,113,0.2);
             
-            --shadow-md: 0 4px 20px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 20px rgba(0,0,0,0.6);
         }
 
         body.light-mode {
-            --bg-primary: #f8fafc;
-            --bg-secondary: #f1f5f9;
+            --bg-primary: #f2f2f2;
+            --bg-secondary: #e5e5e5;
             --bg-card: #ffffff;
-            --bg-card-hover: #f1f5f9;
-            --border-color: #e2e8f0;
-            --border-glow: rgba(59,130,246,0.08);
-            --text-primary: #0f172a;
-            --text-secondary: #475569;
-            --text-muted: #94a3b8;
-            --accent-blue: #3b82f6;
-            --accent-blue-glow: rgba(59,130,246,0.08);
-            --accent-cyan: #06b6d4;
+            --bg-card-hover: #fafafa;
+            --border-color: #d4d4d4;
+            --border-glow: rgba(0,0,0,0.03);
+            --text-primary: #171717;
+            --text-secondary: #525252;
+            --text-muted: #8a8a8a;
+            --accent-blue: #171717;
+            --accent-blue-glow: rgba(23,23,23,0.05);
+            --accent-cyan: #404040;
             
             --green: #16a34a;
-            --green-bg: rgba(22,163,74,0.08);
+            --green-bg: rgba(22,163,74,0.06);
             --green-border: rgba(22,163,74,0.2);
             
-            --yellow: #d97706;
-            --yellow-bg: rgba(217,119,6,0.08);
-            --yellow-border: rgba(217,119,6,0.2);
+            --yellow: #ca8a04;
+            --yellow-bg: rgba(202,138,4,0.06);
+            --yellow-border: rgba(202,138,4,0.2);
 
             --orange: #ea580c;
-            --orange-bg: rgba(234,88,12,0.08);
+            --orange-bg: rgba(234,88,12,0.06);
             --orange-border: rgba(234,88,12,0.2);
             
             --red: #dc2626;
-            --red-bg: rgba(220,38,38,0.08);
+            --red-bg: rgba(220,38,38,0.06);
             --red-border: rgba(220,38,38,0.2);
             
-            --shadow-md: 0 4px 20px rgba(15,23,42,0.06);
+            --shadow-md: 0 4px 20px rgba(0,0,0,0.04);
         }
 
         body {
@@ -129,7 +129,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: #0f172a;
+            background: var(--bg-primary);
             z-index: 10000;
             display: flex;
             justify-content: center;
@@ -994,7 +994,7 @@
         .loading-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15,23,42,0.85);
+            background: rgba(0,0,0,0.85);
             backdrop-filter: blur(5px);
             display: flex;
             align-items: center;
@@ -1006,7 +1006,7 @@
         }
 
         body.light-mode .loading-overlay {
-            background: rgba(248,250,252,0.85);
+            background: rgba(242,242,242,0.85);
         }
 
         .loading-overlay.active {
@@ -1047,6 +1047,15 @@
     </style>
 </head>
 <body>
+<script>
+    (function() {
+        const savedTheme = localStorage.getItem('theme');
+        const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+        if (savedTheme === 'light' || (!savedTheme && prefersLight)) {
+            document.body.classList.add('light-mode');
+        }
+    })();
+</script>
 
 <!-- Splash Screen Loader -->
 <div class="splash-screen" id="splashScreen">
