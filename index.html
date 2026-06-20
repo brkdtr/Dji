@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Drone rüzgar güvenliği ve tahmini takip dashboard'u. Mobil uyumlu, konum bazlı arama, dinamik rüzgar limiti, 7 günlük tahmin ve çoklu dil desteği.">
-    <title>Drone Rüzgar Güvenliği Dashboard</title>
+    <meta name="description" content="dWind DJI Drone Wind Dashboard - Drone rüzgar güvenliği ve tahmini takip dashboard'u. Mobil uyumlu, konum bazlı arama, dinamik rüzgar limiti, 7 günlük tahmin ve çoklu dil desteği.">
+    <title>dWind DJI Drone Wind Dashboard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,6 +39,10 @@
             --yellow: #fbbf24;
             --yellow-bg: rgba(251,191,36,0.1);
             --yellow-border: rgba(251,191,36,0.25);
+
+            --orange: #f97316;
+            --orange-bg: rgba(249,115,22,0.1);
+            --orange-border: rgba(249,115,22,0.25);
             
             --red: #f87171;
             --red-bg: rgba(248,113,113,0.1);
@@ -68,6 +72,10 @@
             --yellow: #d97706;
             --yellow-bg: rgba(217,119,6,0.08);
             --yellow-border: rgba(217,119,6,0.2);
+
+            --orange: #ea580c;
+            --orange-bg: rgba(234,88,12,0.08);
+            --orange-border: rgba(234,88,12,0.2);
             
             --red: #dc2626;
             --red-bg: rgba(220,38,38,0.08);
@@ -100,7 +108,75 @@
             padding: 24px 20px;
             box-shadow: var(--shadow-md);
             position: relative;
-            transition: border var(--transition-normal);
+            transition: border var(--transition-normal), opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        body.loaded .app-container {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        body:not(.loaded) {
+            overflow: hidden;
+        }
+
+        /* ── SPLASH SCREEN ── */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0f172a;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .splash-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            max-width: 320px;
+            width: 90%;
+        }
+
+        .splash-loading-text {
+            font-size: 12px;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .splash-progress-container {
+            width: 100%;
+            height: 4px;
+            background: #1e293b;
+            border-radius: 2px;
+            overflow: hidden;
+            box-shadow: 0 0 8px rgba(96,165,250,0.1);
+        }
+
+        .splash-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #60a5fa, #22d3ee);
+            border-radius: 2px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 12px rgba(96,165,250,0.5);
+        }
+
+        body.loaded .splash-screen {
+            opacity: 0;
+            transform: scale(1.08);
+            pointer-events: none;
         }
 
         @media (max-width: 600px) {
@@ -438,6 +514,42 @@
             transform: scale(1.2);
         }
 
+        .drone-select-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 2px;
+        }
+
+        #droneSelectLabelTitle {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .drone-select {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: inherit;
+            outline: none;
+            cursor: pointer;
+            transition: border-color var(--transition-fast);
+            min-width: 160px;
+        }
+
+        .drone-select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px var(--border-glow);
+        }
+
         .location-status {
             display: flex;
             align-items: center;
@@ -756,11 +868,13 @@
         }
 
         .wind-badge.safe { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
-        .wind-badge.risky { background: var(--yellow-bg); border: 1px solid var(--yellow-border); color: var(--yellow); }
+        .wind-badge.moderate { background: var(--yellow-bg); border: 1px solid var(--yellow-border); color: var(--yellow); }
+        .wind-badge.risky { background: var(--orange-bg); border: 1px solid var(--orange-border); color: var(--orange); }
         .wind-badge.danger { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
 
         .color-safe { color: var(--green); }
-        .color-risky { color: var(--yellow); }
+        .color-moderate { color: var(--yellow); }
+        .color-risky { color: var(--orange); }
         .color-danger { color: var(--red); }
 
         /* Forecast sub-panel inside card */
@@ -803,7 +917,8 @@
         }
 
         .forecast-pill.safe { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
-        .forecast-pill.risky { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+        .forecast-pill.moderate { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+        .forecast-pill.risky { background: var(--orange-bg); border-color: var(--orange-border); color: var(--orange); }
         .forecast-pill.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
 
         /* ── SUMMARY BOX ── */
@@ -824,6 +939,18 @@
             background: var(--green-bg);
             border-color: var(--green-border);
             color: var(--green);
+        }
+
+        .summary-box.moderate {
+            background: var(--yellow-bg);
+            border-color: var(--yellow-border);
+            color: var(--yellow);
+        }
+
+        .summary-box.risky {
+            background: var(--orange-bg);
+            border-color: var(--orange-border);
+            color: var(--orange);
         }
 
         .summary-box.danger {
@@ -921,6 +1048,22 @@
 </head>
 <body>
 
+<!-- Splash Screen Loader -->
+<div class="splash-screen" id="splashScreen">
+    <div class="splash-content">
+        <!-- SVG Drone Emblem -->
+        <svg class="dji-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width: 80px; height: 80px; color: var(--accent-blue); animation: spin 2s linear infinite;">
+            <path d="M50 20 L50 80 M20 50 L80 50" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+            <circle cx="50" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="50" cy="80" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="50" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="80" cy="50" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="50" cy="50" r="14" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2" />
+            <circle cx="50" cy="50" r="6" fill="currentColor" />
+        </svg>
+    </div>
+</div>
+
 <div class="loading-overlay" id="loadingOverlay">
     <div class="loader">
         <div class="loader-spinner"></div>
@@ -932,7 +1075,7 @@
     <header class="header-bar">
         <div class="header-title-container">
             <div class="header-badge" id="headerBadge">CANLI RÜZGAR TAKİBİ</div>
-            <h1 class="app-title" id="appTitle">🛸 Drone Rüzgar Güvenliği</h1>
+            <h1 class="app-title" id="appTitle">dWind DJI Drone Wind Dashboard</h1>
         </div>
         <div class="header-actions">
             <!-- Language Dropdown -->
@@ -967,12 +1110,16 @@
 
         <!-- Custom Limit Selector -->
         <div class="limit-container">
+            <div class="drone-select-row">
+                <span id="droneSelectLabelTitle">Drone Modeli:</span>
+                <select id="droneSelector" class="drone-select"></select>
+            </div>
             <div class="limit-header">
                 <span id="limitLabelTitle">Maks. Rüzgar Limiti:</span>
                 <span class="limit-value" id="limitDisplay">15.0 km/sa</span>
             </div>
             <div class="limit-slider-row">
-                <input type="range" class="limit-slider" id="limitSlider" min="5" max="40" step="1" value="15">
+                <input type="range" class="limit-slider" id="limitSlider" min="5" max="50" step="1" value="15">
             </div>
         </div>
 
@@ -1071,7 +1218,7 @@ const LANG_FLAGS = {
 const TRANSLATIONS = {
     tr: {
         badge: '<span class="pulse-dot"></span>CANLI RÜZGAR TAKİBİ',
-        title: "🛸 Drone Rüzgar Güvenliği",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "Konum ara (Örn: Afşin, Madrid)...",
         gpsButton: "📍 Konumumu Bul",
         coordsLabel: "Konum:",
@@ -1082,10 +1229,13 @@ const TRANSLATIONS = {
         forecastTitle: "Rüzgar Seyri",
         lastUpdate: "Son güncelleme: ",
         safeBadge: "GÜVENLİ",
-        riskyBadge: "RİSKLİ",
+        moderateBadge: "ORTA RİSK",
+        riskyBadge: "YÜKSEK RİSK",
         dangerBadge: "UÇURMA!",
-        summarySafe: "ÖZET: Tüm irtifalarda rüzgar limiti altında. <strong>Uçuşa hazır!</strong>",
-        summaryDanger: "ÖZET: Rüzgar hızı limiti aşıldı. <strong>UÇUŞ TEHLİKELİ VEYA RİSKLİ!</strong>",
+        summarySafe: "ÖZET: Tüm irtifalarda rüzgar güvenli seviyede. <strong>Uçuşa hazır!</strong>",
+        summaryModerate: "ÖZET: Bazı irtifalarda orta riskli rüzgar var. <strong>Dikkatli olun!</strong>",
+        summaryRisky: "ÖZET: Limit üstü yüksek riskli rüzgar tespit edildi. <strong>Uçuş tavsiye edilmez!</strong>",
+        summaryDanger: "ÖZET: Rüzgar hızı kritik sınırı aştı. <strong>UÇUŞ KESİNLİKLE TEHLİKELİ!</strong>",
         loadingWind: "Rüzgar verileri alınıyor…",
         gpsSearching: "GPS Konumu aranıyor…",
         gpsFound: "Mevcut GPS Konumunuz",
@@ -1100,11 +1250,14 @@ const TRANSLATIONS = {
         today: "Bugün",
         targetTime: "Planlanan Uçuş Saati:",
         currentWindLabel: "Anlık Rüzgar",
-        forecastWindLabel: "Tahmini Rüzgar"
+        forecastWindLabel: "Tahmini Rüzgar",
+        droneSelectTitle: "Drone Modeli:",
+        droneCustomOption: "Özel (Limit Ayarla)",
+        loadingSystem: "Sistem Yükleniyor..."
     },
     en: {
         badge: '<span class="pulse-dot"></span>LIVE WIND TRACKING',
-        title: "🛸 Drone Wind Safety",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "Search location (e.g. Afsin, Madrid)...",
         gpsButton: "📍 Locate Me",
         coordsLabel: "Coords:",
@@ -1115,10 +1268,13 @@ const TRANSLATIONS = {
         forecastTitle: "Wind Trend",
         lastUpdate: "Last update: ",
         safeBadge: "SAFE",
-        riskyBadge: "RISKY",
+        moderateBadge: "MODERATE RISK",
+        riskyBadge: "HIGH RISK",
         dangerBadge: "NO FLY!",
-        summarySafe: "SUMMARY: Wind speed is below the limit at all altitudes. <strong>Ready to fly!</strong>",
-        summaryDanger: "SUMMARY: Wind speed exceeds the limit. <strong>FLYING IS DANGEROUS!</strong>",
+        summarySafe: "SUMMARY: Wind is safe at all altitudes. <strong>Ready to fly!</strong>",
+        summaryModerate: "SUMMARY: Moderate wind risk at some altitudes. <strong>Fly with caution!</strong>",
+        summaryRisky: "SUMMARY: High wind risk exceeding limit. <strong>Flight not recommended!</strong>",
+        summaryDanger: "SUMMARY: Wind exceeds critical tolerance. <strong>FLYING IS EXTREMELY DANGEROUS!</strong>",
         loadingWind: "Fetching wind data…",
         gpsSearching: "Acquiring GPS location…",
         gpsFound: "Your current GPS Location",
@@ -1133,11 +1289,14 @@ const TRANSLATIONS = {
         today: "Today",
         targetTime: "Planned Flight Time:",
         currentWindLabel: "Current Wind",
-        forecastWindLabel: "Forecast Wind"
+        forecastWindLabel: "Forecast Wind",
+        droneSelectTitle: "Drone Model:",
+        droneCustomOption: "Custom (Set Limit)",
+        loadingSystem: "System is loading..."
     },
     es: {
         badge: '<span class="pulse-dot"></span>SEGUIMIENTO DE VIENTO EN VIVO',
-        title: "🛸 Seguridad de Viento para Drones",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "Buscar ubicación (Ej: Afsin, Madrid)...",
         gpsButton: "📍 Ubicarme",
         coordsLabel: "Coordenadas:",
@@ -1148,10 +1307,13 @@ const TRANSLATIONS = {
         forecastTitle: "Tendencia del Viento",
         lastUpdate: "Última actualización: ",
         safeBadge: "SEGURO",
-        riskyBadge: "RIESGOSO",
+        moderateBadge: "RIESGO MODERADO",
+        riskyBadge: "RIESGO ALTO",
         dangerBadge: "¡NO VOLAR!",
-        summarySafe: "RESUMEN: El viento está por debajo del límite en todas las altitudes. <strong>¡Listo para volar!</strong>",
-        summaryDanger: "RESUMEN: El viento supera el límite. <strong>¡VOLAR ES PELIGROSO!</strong>",
+        summarySafe: "RESUMEN: El viento es seguro en todas las altitudes. <strong>¡Listo para volar!</strong>",
+        summaryModerate: "RESUMEN: Riesgo de viento moderado en algunas altitudes. <strong>¡Vuele con precaución!</strong>",
+        summaryRisky: "RESUMEN: Riesgo de viento alto por encima del límite. <strong>¡Vuelo no recomendado!</strong>",
+        summaryDanger: "RESUMEN: El viento supera la tolerancia crítica. <strong>¡VOLAR ES EXTREMADAMENTE PELIGROSO!</strong>",
         loadingWind: "Obteniendo datos de viento...",
         gpsSearching: "Buscando ubicación GPS...",
         gpsFound: "Su ubicación GPS actual",
@@ -1166,11 +1328,14 @@ const TRANSLATIONS = {
         today: "Hoy",
         targetTime: "Hora de Vuelo Planificada:",
         currentWindLabel: "Viento Actual",
-        forecastWindLabel: "Pronóstico"
+        forecastWindLabel: "Pronóstico",
+        droneSelectTitle: "Modelo de Dron:",
+        droneCustomOption: "Personalizado (Ajustar Límite)",
+        loadingSystem: "El sistema se está cargando..."
     },
     it: {
         badge: '<span class="pulse-dot"></span>MONITORAGGIO VENTO IN TEMPO REALE',
-        title: "🛸 Sicurezza del Vento per Droni",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "Cerca posizione (Es: Afsin, Madrid)...",
         gpsButton: "📍 Rileva posizione",
         coordsLabel: "Coordinate:",
@@ -1181,10 +1346,13 @@ const TRANSLATIONS = {
         forecastTitle: "Andamento del Vento",
         lastUpdate: "Ultimo aggiornamento: ",
         safeBadge: "SICURO",
-        riskyBadge: "RISCHIOSO",
+        moderateBadge: "RISCHIO MODERATO",
+        riskyBadge: "RISCHIO ELEVATO",
         dangerBadge: "NON VOLARE!",
-        summarySafe: "RIEPILOGO: Il vento è sotto il limite a tutte le altitudini. <strong>Pronto a volare!</strong>",
-        summaryDanger: "RIEPILOGO: Il vento supera il limite. <strong>VOLARE È PERICOLOSO!</strong>",
+        summarySafe: "RIEPILOGO: Il vento è sicuro a tutte le altitudini. <strong>Pronto a volare!</strong>",
+        summaryModerate: "RIEPILOGO: Rischio vento moderato ad alcune altitudini. <strong>Vola con cautela!</strong>",
+        summaryRisky: "RIEPILOGO: Rischio vento elevato oltre il limite. <strong>Volo non raccomandato!</strong>",
+        summaryDanger: "RIEPILOGO: Il vento supera la tolleranza critica. <strong>VOLARE È ESTREMAMENTE PERICOLOSO!</strong>",
         loadingWind: "Caricamento dati vento...",
         gpsSearching: "Rilevamento posizione GPS...",
         gpsFound: "Tua posizione GPS attuale",
@@ -1199,11 +1367,14 @@ const TRANSLATIONS = {
         today: "Oggi",
         targetTime: "Orario Volo Pianificato:",
         currentWindLabel: "Vento Attuale",
-        forecastWindLabel: "Vento Previsto"
+        forecastWindLabel: "Vento Previsto",
+        droneSelectTitle: "Modello Drone:",
+        droneCustomOption: "Personalizzato (Imposta Limite)",
+        loadingSystem: "Il sistema si sta caricando..."
     },
     fr: {
         badge: '<span class="pulse-dot"></span>SUIVI DU VENT EN DIRECT',
-        title: "🛸 Sécurité du Vent pour Drones",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "Rechercher un lieu (Ex: Afsin, Madrid)...",
         gpsButton: "📍 Localisez-moi",
         coordsLabel: "Coordonnées:",
@@ -1214,10 +1385,13 @@ const TRANSLATIONS = {
         forecastTitle: "Tendance du Vent",
         lastUpdate: "Dernière mise à jour: ",
         safeBadge: "SÉCURISÉ",
-        riskyBadge: "RISQUÉ",
+        moderateBadge: "RISQUE MODÉRÉ",
+        riskyBadge: "RISQUE ÉLEVÉ",
         dangerBadge: "NE PAS VOLER!",
-        summarySafe: "RÉSUMÉ: Le vent est inférieur à la limite à toutes les altitudes. <strong>Prêt à voler!</strong>",
-        summaryDanger: "RÉSUMÉ: Le vent dépasse la limite. <strong>LE VOL EST DANGEREUX!</strong>",
+        summarySafe: "RÉSUMÉ: Le vent est sûr à toutes les altitudes. <strong>Prêt à voler!</strong>",
+        summaryModerate: "RÉSUMÉ: Risque de vent modéré à certaines altitudes. <strong>Volez avec précaution!</strong>",
+        summaryRisky: "RÉSUMÉ: Risque de vent élevé dépassant la limite. <strong>Vol non recommandé!</strong>",
+        summaryDanger: "RÉSUMÉ: Le vent dépasse la tolérance critique. <strong>LE VOL EST EXTRÊMEMENT DANGEREUX!</strong>",
         loadingWind: "Obtention des données de vent...",
         gpsSearching: "Recherche de la position GPS...",
         gpsFound: "Votre position GPS actuelle",
@@ -1232,12 +1406,15 @@ const TRANSLATIONS = {
         today: "Auj.",
         targetTime: "Heure de Vol Planifiée:",
         currentWindLabel: "Vent Actuel",
-        forecastWindLabel: "Prévisions"
+        forecastWindLabel: "Prévisions",
+        droneSelectTitle: "Modèle de Drone:",
+        droneCustomOption: "Personnalisé (Définir la Limite)",
+        loadingSystem: "Chargement du système..."
     },
     de: {
         badge: '<span class="pulse-dot"></span>LIVE-WINDÜBERWACHUNG',
-        title: "🛸 Drohnen-Windsicherheit",
-        searchPlaceholder: "Ort suchen (z.B. Afsin, Madrid)...",
+        title: "dWind DJI Drone Wind Dashboard",
+        searchPlaceholder: "Ort suchen (z.B. Ort, Madrid)...",
         gpsButton: "📍 Ortung starten",
         coordsLabel: "Koordinaten:",
         timeLabel: "Uhrzeit:",
@@ -1247,10 +1424,13 @@ const TRANSLATIONS = {
         forecastTitle: "Windtrend",
         lastUpdate: "Letztes Update: ",
         safeBadge: "SICHER",
-        riskyBadge: "RISKANT",
+        moderateBadge: "MÄSSIGES RISIKO",
+        riskyBadge: "HOHES RISIKO",
         dangerBadge: "NICHT FLIEGEN!",
-        summarySafe: "ZUSAMMENFASSUNG: Der Wind liegt in allen Höhen unter dem Limit. <strong>Startbereit!</strong>",
-        summaryDanger: "ZUSAMMENFASSUNG: Der Wind überschreitet das Limit. <strong>FLIEGEN IST GEFÄHRLICH!</strong>",
+        summarySafe: "ZUSAMMENFASSUNG: Der Wind ist in allen Höhen sicher. <strong>Startbereit!</strong>",
+        summaryModerate: "ZUSAMMENFASSUNG: Mäßiges Windrisiko in einigen Höhen. <strong>Mit Vorsicht fliegen!</strong>",
+        summaryRisky: "ZUSAMMENFASSUNG: Hohes Windrisiko über dem Limit. <strong>Flug nicht empfohlen!</strong>",
+        summaryDanger: "ZUSAMMENFASSUNG: Der Wind überschreitet die kritische Toleranz. <strong>FLIEGEN IST ÄUSSERST GEFÄHRLICH!</strong>",
         loadingWind: "Winddaten werden geladen...",
         gpsSearching: "GPS-Ortung läuft...",
         gpsFound: "Ihre aktuelle GPS-Position",
@@ -1265,11 +1445,14 @@ const TRANSLATIONS = {
         today: "Heute",
         targetTime: "Geplante Flugzeit:",
         currentWindLabel: "Aktueller Wind",
-        forecastWindLabel: "Prognose"
+        forecastWindLabel: "Prognose",
+        droneSelectTitle: "Drohnen-Modell:",
+        droneCustomOption: "Benutzerdefiniert (Limit festlegen)",
+        loadingSystem: "System wird geladen..."
     },
     nl: {
         badge: '<span class="pulse-dot"></span>LIVE WINDMETING',
-        title: "🛸 Drone Windveiligheid",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "Zoek locatie (bijv. Afsin, Madrid)...",
         gpsButton: "📍 Zoek mijn locatie",
         coordsLabel: "Coördinaten:",
@@ -1280,10 +1463,13 @@ const TRANSLATIONS = {
         forecastTitle: "Windtrend",
         lastUpdate: "Laatste update: ",
         safeBadge: "VEILIG",
-        riskyBadge: "RISICOVOL",
+        moderateBadge: "MATIG RISICO",
+        riskyBadge: "HOOG RISICO",
         dangerBadge: "NIET VLIEGEN!",
-        summarySafe: "SAMENVATTING: Wind is onder de limiet op alle hoogtes. <strong>Klaar om te vliegen!</strong>",
-        summaryDanger: "SAMENVATTING: Wind overschrijdt de limiet. <strong>VLIEGEN IS GEVAARLIJK!</strong>",
+        summarySafe: "SAMENVATTING: Wind is veilig op alle hoogtes. <strong>Klaar om te vliegen!</strong>",
+        summaryModerate: "SAMENVATTING: Matig windrisico op sommige hoogtes. <strong>Vlieg voorzichtig!</strong>",
+        summaryRisky: "SAMENVATTING: Hoog windrisico boven de limiet. <strong>Vlucht niet aanbevolen!</strong>",
+        summaryDanger: "SAMENVATTING: Wind overschrijdt kritieke tolerantie. <strong>VLIEGEN IS ZEER GEVAARLIJK!</strong>",
         loadingWind: "Windgegevens ophalen...",
         gpsSearching: "GPS-locatie zoeken...",
         gpsFound: "Uw huidige GPS-locatie",
@@ -1298,11 +1484,14 @@ const TRANSLATIONS = {
         today: "Vandaag",
         targetTime: "Geplande Vliegtijd:",
         currentWindLabel: "Actuele Wind",
-        forecastWindLabel: "Prognose"
+        forecastWindLabel: "Prognose",
+        droneSelectTitle: "Drone Model:",
+        droneCustomOption: "Aangepast (Limiet Instellen)",
+        loadingSystem: "Systeem wordt geladen..."
     },
     zh: {
         badge: '<span class="pulse-dot"></span>实时风速监测',
-        title: "🛸 无人机风速安全助手",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "搜索位置（如：Afsin、马德里）...",
         gpsButton: "📍 获取定位",
         coordsLabel: "经纬度:",
@@ -1313,10 +1502,13 @@ const TRANSLATIONS = {
         forecastTitle: "风速走向",
         lastUpdate: "最后更新时间：",
         safeBadge: "安全",
-        riskyBadge: "有风险",
+        moderateBadge: "中度风险",
+        riskyBadge: "高度风险",
         dangerBadge: "禁止飞行!",
-        summarySafe: "总结：所有高度的风速均低于限制。<strong>可以安全飞行！</strong>",
-        summaryDanger: "总结：风速已超过安全限制。<strong>飞行十分危险！</strong>",
+        summarySafe: "总结：所有高度风速均安全。<strong>可以安全飞行！</strong>",
+        summaryModerate: "总结：部分高度有中度风速风险。<strong>请谨慎飞行！</strong>",
+        summaryRisky: "总结：风速已超过安全限制，高度风险。<strong>不建议飞行！</strong>",
+        summaryDanger: "总结：风速已超过关键容差。<strong>飞行极其危险！</strong>",
         loadingWind: "正在获取风速数据...",
         gpsSearching: "正在获取GPS定位...",
         gpsFound: "您当前的GPS位置",
@@ -1331,11 +1523,14 @@ const TRANSLATIONS = {
         today: "今天",
         targetTime: "计划飞行时间:",
         currentWindLabel: "实时风速",
-        forecastWindLabel: "预测风速"
+        forecastWindLabel: "预测风速",
+        droneSelectTitle: "无人机型号:",
+        droneCustomOption: "自定义 (手动设置)",
+        loadingSystem: "系统正在加载..."
     },
     ja: {
         badge: '<span class="pulse-dot"></span>リアルタイム風速監視',
-        title: "🛸 ドローン風速安全計",
+        title: "dWind DJI Drone Wind Dashboard",
         searchPlaceholder: "場所を検索（例：Afsin、マドリード）...",
         gpsButton: "📍 現在地を取得",
         coordsLabel: "座標:",
@@ -1346,10 +1541,13 @@ const TRANSLATIONS = {
         forecastTitle: "風速推移",
         lastUpdate: "最終更新：",
         safeBadge: "安全",
-        riskyBadge: "注意",
+        moderateBadge: "中程度リスク",
+        riskyBadge: "高程度リスク",
         dangerBadge: "飛行禁止!",
-        summarySafe: "要約：すべての高度で風速が制限値未満です。<strong>飛行可能です！</strong>",
-        summaryDanger: "要約：風速が制限値を超えています。<strong>飛行は危険です！</strong>",
+        summarySafe: "要約：すべての高度で風速は安全です。<strong>飛行可能です！</strong>",
+        summaryModerate: "要約：一部の高度で中程度のリスクがあります。<strong>注意して飛行してください！</strong>",
+        summaryRisky: "要約：風速が制限値を超えて高リスクです。<strong>飛行はお勧めしません！</strong>",
+        summaryDanger: "要約：風速が限界値を超えています。<strong>飛行は極めて危険です！</strong>",
         loadingWind: "風速データを取得中...",
         gpsSearching: "GPS位置情報を取得中...",
         gpsFound: "現在のGPS位置情報",
@@ -1364,9 +1562,26 @@ const TRANSLATIONS = {
         today: "今日",
         targetTime: "計画飛行時間:",
         currentWindLabel: "現在の風速",
-        forecastWindLabel: "予測風速"
+        forecastWindLabel: "予測風速",
+        droneSelectTitle: "ドローンモデル:",
+        droneCustomOption: "カスタム (手動設定)"
     }
 };
+
+const DRONE_PRESETS = [
+    { id: 'custom', nameTr: 'Özel (Limit Ayarla)', nameEn: 'Custom (Manual Limit)', limit: 15.0 },
+    { id: 'neo', nameTr: 'DJI Neo / Neo 2', nameEn: 'DJI Neo / Neo 2', limit: 28.8 },
+    { id: 'mini4pro', nameTr: 'DJI Mini 4 Pro', nameEn: 'DJI Mini 4 Pro', limit: 38.5 },
+    { id: 'mini3pro', nameTr: 'DJI Mini 3 Pro', nameEn: 'DJI Mini 3 Pro', limit: 38.5 },
+    { id: 'mini3', nameTr: 'DJI Mini 3', nameEn: 'DJI Mini 3', limit: 38.5 },
+    { id: 'mini2se', nameTr: 'DJI Mini 2 SE / Mini 2', nameEn: 'DJI Mini 2 SE / Mini 2', limit: 38.5 },
+    { id: 'minise', nameTr: 'DJI Mini SE / Mavic Mini', nameEn: 'DJI Mini SE / Mavic Mini', limit: 28.8 },
+    { id: 'air3', nameTr: 'DJI Air 3 / 3S', nameEn: 'DJI Air 3 / 3S', limit: 43.2 },
+    { id: 'air2s', nameTr: 'DJI Air 2S / Mavic Air 2', nameEn: 'DJI Air 2S / Mavic Air 2', limit: 38.5 },
+    { id: 'mavic3', nameTr: 'DJI Mavic 3 Series', nameEn: 'DJI Mavic 3 Series', limit: 43.2 },
+    { id: 'avata2', nameTr: 'DJI Avata 2 / Avata', nameEn: 'DJI Avata 2 / Avata', limit: 38.5 },
+    { id: 'inspire3', nameTr: 'DJI Inspire 3', nameEn: 'DJI Inspire 3', limit: 43.2 }
+];
 
 const MAJOR_LOCATIONS = [
     { name: 'Afşin', province: 'Kahramanmaraş', lat: 38.2438, lng: 36.9141 },
@@ -1389,6 +1604,7 @@ let geoLat = null, geoLon = null;
 let refreshInterval = null;
 let locationSource = 'none'; // 'geo', 'search', 'none'
 let maxWindLimit = 15.0; // Dynamic limit set by user
+let selectedDroneId = 'custom'; // Selected drone profile
 let currentLang = 'tr'; // Language
 let cachedWindData = null; // Stored to prevent redundant fetches on slider move
 let selectedDayIndex = 0; // 0 to 6
@@ -1488,6 +1704,10 @@ const LanguageManager = {
         document.getElementById('refreshBtnText').textContent = t.refreshButton;
         document.getElementById('footerText').textContent = t.footer;
         document.getElementById('timeSliderLabelTitle').textContent = t.targetTime;
+        document.getElementById('droneSelectLabelTitle').textContent = t.droneSelectTitle;
+        if (typeof LimitManager !== 'undefined' && LimitManager.populateDrones) {
+            LimitManager.populateDrones();
+        }
 
         // Dynamic strings
         document.getElementById('chipLimitVal').textContent = `${maxWindLimit.toFixed(1)} ${t.unit}`;
@@ -1526,7 +1746,10 @@ const LanguageManager = {
 const LimitManager = {
     init() {
         const slider = document.getElementById('limitSlider');
-        const display = document.getElementById('limitDisplay');
+        const droneSelect = document.getElementById('droneSelector');
+
+        // Populate drone options
+        this.populateDrones();
 
         // Load limit preference
         const savedLimit = localStorage.getItem('maxWindLimit');
@@ -1535,11 +1758,42 @@ const LimitManager = {
             slider.value = maxWindLimit;
         }
 
+        // Load drone preference
+        const savedDrone = localStorage.getItem('selectedDroneId');
+        if (savedDrone) {
+            selectedDroneId = savedDrone;
+            droneSelect.value = selectedDroneId;
+        }
+
         this.updateDisplay();
 
+        // Drone selection listener
+        droneSelect.addEventListener('change', (e) => {
+            selectedDroneId = e.target.value;
+            localStorage.setItem('selectedDroneId', selectedDroneId);
+            
+            const preset = DRONE_PRESETS.find(d => d.id === selectedDroneId);
+            if (preset && preset.id !== 'custom') {
+                maxWindLimit = preset.limit;
+                slider.value = maxWindLimit;
+                localStorage.setItem('maxWindLimit', maxWindLimit);
+                this.updateDisplay();
+                if (cachedWindData) {
+                    renderWindData(cachedWindData);
+                }
+            }
+        });
+
+        // Slider input listener
         slider.addEventListener('input', (e) => {
             maxWindLimit = parseFloat(e.target.value);
             localStorage.setItem('maxWindLimit', maxWindLimit);
+            
+            // Switch drone selection to "custom"
+            selectedDroneId = 'custom';
+            droneSelect.value = 'custom';
+            localStorage.setItem('selectedDroneId', 'custom');
+
             this.updateDisplay();
             
             // Re-render local data instantly
@@ -1547,6 +1801,23 @@ const LimitManager = {
                 renderWindData(cachedWindData);
             }
         });
+    },
+
+    populateDrones() {
+        const droneSelect = document.getElementById('droneSelector');
+        if (!droneSelect) return;
+        
+        const currentVal = selectedDroneId || 'custom';
+        const t = TRANSLATIONS[currentLang];
+        
+        droneSelect.innerHTML = '';
+        DRONE_PRESETS.forEach(d => {
+            const option = document.createElement('option');
+            option.value = d.id;
+            option.textContent = d.id === 'custom' ? t.droneCustomOption : d.nameTr;
+            droneSelect.appendChild(option);
+        });
+        droneSelect.value = currentVal;
     },
 
     updateDisplay() {
@@ -1647,15 +1918,17 @@ function renderDaySelector() {
    ═══════════════════════════════════════════════════ */
 
 function windClass(speed) {
-    if (speed < maxWindLimit * 0.67) return 'safe';
-    if (speed < maxWindLimit) return 'risky';
+    if (speed < maxWindLimit * 0.75) return 'safe';
+    if (speed <= maxWindLimit) return 'moderate';
+    if (speed <= maxWindLimit * 1.10) return 'risky';
     return 'danger';
 }
 
 function windLabel(speed) {
     const t = TRANSLATIONS[currentLang];
-    if (speed < maxWindLimit * 0.67) return `${t.safeBadge} 🟢`;
-    if (speed < maxWindLimit) return `${t.riskyBadge} 🟡`;
+    if (speed < maxWindLimit * 0.75) return `${t.safeBadge} 🟢`;
+    if (speed <= maxWindLimit) return `${t.moderateBadge} 🟡`;
+    if (speed <= maxWindLimit * 1.10) return `${t.riskyBadge} 🟠`;
     return `${t.dangerBadge} ❌`;
 }
 
@@ -1753,7 +2026,7 @@ function renderWindData(data) {
         { time: formatTimeOffset(45), winds: w_45 }
     ];
 
-    let anyDanger = false;
+    let maxSeverity = 0; // 0 = safe, 1 = moderate, 2 = risky, 3 = danger
     let containerHTML = '';
 
     const currentHour = now.getHours();
@@ -1768,7 +2041,11 @@ function renderWindData(data) {
         const displaySub = currentLang === 'tr' ? alt.subTr : alt.subEn;
         const windTypeLabel = isActuallyNow ? t.currentWindLabel : t.forecastWindLabel;
 
-        if (speed >= maxWindLimit) anyDanger = true;
+        let severity = 0;
+        if (cls === 'moderate') severity = 1;
+        else if (cls === 'risky') severity = 2;
+        else if (cls === 'danger') severity = 3;
+        if (severity > maxSeverity) maxSeverity = severity;
 
         let forecastHTML = '';
         forecasts.forEach(qf => {
@@ -1802,9 +2079,15 @@ function renderWindData(data) {
     document.getElementById('cardsContainer').innerHTML = containerHTML;
 
     const summaryBox = document.getElementById('summaryBox');
-    if (anyDanger) {
+    if (maxSeverity === 3) {
         summaryBox.className = 'summary-box danger';
-        summaryBox.innerHTML = `<span class="summary-icon">🔥</span><span class="summary-text">${t.summaryDanger}</span>`;
+        summaryBox.innerHTML = `<span class="summary-icon">❌</span><span class="summary-text">${t.summaryDanger}</span>`;
+    } else if (maxSeverity === 2) {
+        summaryBox.className = 'summary-box risky';
+        summaryBox.innerHTML = `<span class="summary-icon">🟠</span><span class="summary-text">${t.summaryRisky}</span>`;
+    } else if (maxSeverity === 1) {
+        summaryBox.className = 'summary-box moderate';
+        summaryBox.innerHTML = `<span class="summary-icon">⚠️</span><span class="summary-text">${t.summaryModerate}</span>`;
     } else {
         summaryBox.className = 'summary-box safe';
         summaryBox.innerHTML = `<span class="summary-icon">🎉</span><span class="summary-text">${t.summarySafe}</span>`;
@@ -2022,6 +2305,16 @@ const SearchManager = {
 };
 
 /* ═══════════════════════════════════════════════════
+   SPLASH SCREEN PROGRESS SIMULATOR
+   ═══════════════════════════════════════════════════ */
+
+function runSplashScreen() {
+    setTimeout(() => {
+        document.body.classList.add('loaded');
+    }, 1500);
+}
+
+/* ═══════════════════════════════════════════════════
    INIT
    ═══════════════════════════════════════════════════ */
 
@@ -2031,6 +2324,7 @@ LimitManager.init();
 TimeSliderManager.init();
 renderDaySelector();
 SearchManager.init();
+runSplashScreen();
 
 document.getElementById('refreshBtn').addEventListener('click', () => {
     if (!userLat || !userLon) return;
