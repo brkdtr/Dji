@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Drone rüzgar güvenliği ve tahmini takip dashboard'u. Mobil uyumlu, konum bazlı arama, dinamik rüzgar limiti, 7 günlük tahmin ve çoklu dil desteği.">
+    <title>Drone Rüzgar Güvenliği Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --transition-fast: 0.15s ease;
+            --transition-normal: 0.25s ease;
+            
+            /* Theme default: Koyu Mod (Dark) */
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --border-color: #334155;
+            --border-glow: rgba(96,165,250,0.15);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #60a5fa;
+            --accent-blue-glow: rgba(96,165,250,0.15);
+            --accent-cyan: #22d3ee;
+            
+            --green: #4ade80;
+            --green-bg: rgba(74,222,128,0.1);
+            --green-border: rgba(74,222,128,0.25);
+            
+            --yellow: #fbbf24;
+            --yellow-bg: rgba(251,191,36,0.1);
+            --yellow-border: rgba(251,191,36,0.25);
+            
+            --red: #f87171;
+            --red-bg: rgba(248,113,113,0.1);
+            --red-border: rgba(248,113,113,0.25);
+            
+            --shadow-md: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        body.light-mode {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f1f5f9;
+            --border-color: #e2e8f0;
+            --border-glow: rgba(59,130,246,0.08);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-blue-glow: rgba(59,130,246,0.08);
+            --accent-cyan: #06b6d4;
+            
+            --green: #16a34a;
+            --green-bg: rgba(22,163,74,0.08);
+            --green-border: rgba(22,163,74,0.2);
+            
+            --yellow: #d97706;
+            --yellow-bg: rgba(217,119,6,0.08);
+            --yellow-border: rgba(217,119,6,0.2);
+            
+            --red: #dc2626;
+            --red-bg: rgba(220,38,38,0.08);
+            --red-border: rgba(220,38,38,0.2);
+            
+            --shadow-md: 0 4px 20px rgba(15,23,42,0.06);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0;
+            transition: background var(--transition-normal), color var(--transition-normal);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 20px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            transition: border var(--transition-normal);
+        }
+
+        @media (max-width: 600px) {
+            .app-container {
+                border-left: none;
+                border-right: none;
+                padding: 16px 12px;
+            }
+        }
+
+        /* ── HEADER ── */
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .header-title-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: var(--accent-blue-glow);
+            border: 1px solid var(--border-glow);
+            border-radius: 100px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+
+        .header-badge .pulse-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(34,211,238,0.4); }
+            50% { opacity:0.7; box-shadow: 0 0 0 5px rgba(34,211,238,0); }
+        }
+        
+        h1.app-title {
+            font-size: 20px;
+            font-weight: 900;
+            line-height: 1.2;
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-header {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            height: 38px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-size: 13px;
+            font-weight: 700;
+            user-select: none;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-header:hover {
+            border-color: var(--accent-blue);
+            transform: scale(1.03);
+        }
+
+        .theme-toggle-btn {
+            width: 38px;
+            border-radius: 50%;
+            font-size: 15px;
+        }
+
+        /* Language Selector Dropdown */
+        .lang-dropdown-container {
+            position: relative;
+        }
+
+        .lang-btn {
+            width: 38px;
+            border-radius: 50%;
+            font-size: 16px;
+            padding: 0;
+        }
+
+        .lang-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: 6px;
+            width: 140px;
+            box-shadow: var(--shadow-md);
+            display: none;
+            flex-direction: column;
+            z-index: 60;
+            overflow: hidden;
+        }
+
+        .lang-menu.active {
+            display: flex;
+        }
+
+        .lang-menu-item {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .lang-menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .lang-menu-item:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        /* ── SEARCH & LOCATION ── */
+        .location-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: var(--shadow-md);
+            transition: background var(--transition-normal), border var(--transition-normal);
+        }
+
+        .search-container {
+            position: relative;
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            flex: 1;
+        }
+
+        .search-input-wrapper .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 11px 12px 11px 34px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: all var(--transition-fast);
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px var(--accent-blue-glow);
+        }
+
+        .btn-gps {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0 14px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all var(--transition-fast);
+            white-space: nowrap;
+        }
+
+        .btn-gps:hover {
+            border-color: var(--green);
+            color: var(--green);
+            background: var(--green-bg);
+        }
+
+        .suggestions-box {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 50;
+            box-shadow: var(--shadow-md);
+            display: none;
+        }
+
+        .suggestions-box.active {
+            display: block;
+        }
+
+        .suggestion-item {
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .suggestion-item .marker {
+            color: var(--accent-cyan);
+            font-size: 13px;
+        }
+
+        /* ── DYNAMIC LIMIT SECTION ── */
+        .limit-container {
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .limit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .limit-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-blue);
+            font-size: 12px;
+        }
+
+        .limit-slider-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .limit-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--bg-secondary);
+            outline: none;
+            transition: background var(--transition-fast);
+        }
+
+        .limit-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            transition: transform var(--transition-fast);
+            box-shadow: 0 0 6px var(--accent-blue-glow);
+        }
+
+        .limit-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .location-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            border: 1px solid transparent;
+            font-weight: 600;
+        }
+
+        .location-status.detecting { border-color: var(--accent-blue-glow); color: var(--accent-blue); }
+        .location-status.detected { border-color: var(--green-border); color: var(--green); }
+        .location-status.map-selected { border-color: var(--accent-blue-glow); color: var(--accent-blue); }
+        .location-status.error { border-color: var(--red-border); color: var(--red); }
+
+        .loc-status-text { flex: 1; }
+        .loc-status-icon { font-size: 15px; }
+        
+        .location-status.detecting .loc-status-icon {
+            animation: locPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes locPulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+        /* ── INFO CHIPS ── */
+        .info-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .info-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            color: var(--text-secondary);
+            flex: 1;
+            min-width: 120px;
+            box-shadow: var(--shadow-md);
+            transition: background var(--transition-normal), border var(--transition-normal);
+        }
+
+        .info-chip .chip-icon { font-size: 14px; }
+        .info-chip .chip-value {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+        }
+
+        /* ── DAY SELECTOR ── */
+        .day-selector {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            scrollbar-width: none;
+            margin-bottom: 12px;
+        }
+        .day-selector::-webkit-scrollbar { display: none; }
+
+        .day-chip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 70px;
+            transition: all var(--transition-fast);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            font-family: inherit;
+        }
+
+        .day-chip:hover {
+            border-color: var(--accent-blue-glow);
+        }
+
+        .day-chip.active {
+            background: var(--accent-blue-glow);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .day-name {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .day-date {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .day-chip.active .day-date {
+            color: var(--accent-blue);
+            opacity: 0.8;
+        }
+
+        /* ── TIME SLIDER ── */
+        .time-slider-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: var(--shadow-md);
+            transition: background var(--transition-normal), border var(--transition-normal);
+        }
+
+        .time-slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .time-slider-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-blue);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .time-slider-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .time-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--bg-secondary);
+            outline: none;
+        }
+
+        .time-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            box-shadow: 0 0 6px var(--accent-blue-glow);
+        }
+
+        /* ── SECTION HEADER ── */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .refresh-btn {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--accent-blue);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            box-shadow: var(--shadow-md);
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--accent-blue);
+            background: var(--bg-secondary);
+        }
+        
+        .refresh-btn.spinning .refresh-icon {
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+        /* ── ALTITUDE CARDS ── */
+        .cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .alt-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: var(--shadow-md);
+            transition: all var(--transition-fast);
+        }
+
+        .alt-card:hover {
+            border-color: var(--accent-blue-glow);
+            transform: translateY(-1.5px);
+        }
+
+        .alt-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .alt-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alt-icon {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .alt-icon.ground { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2); color: var(--green); }
+        .alt-icon.low { background: rgba(96,165,250,0.1); border: 1px solid rgba(96,165,250,0.2); color: var(--accent-blue); }
+        .alt-icon.mid { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.2); color: var(--yellow); }
+        .alt-icon.high { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); color: var(--red); }
+
+        .alt-titles {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .alt-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .alt-sub {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .alt-wind-speed {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .wind-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .wind-unit {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .wind-badge {
+            padding: 3px 8px;
+            border-radius: 100px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        .wind-badge.safe { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
+        .wind-badge.risky { background: var(--yellow-bg); border: 1px solid var(--yellow-border); color: var(--yellow); }
+        .wind-badge.danger { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+
+        .color-safe { color: var(--green); }
+        .color-risky { color: var(--yellow); }
+        .color-danger { color: var(--red); }
+
+        /* Forecast sub-panel inside card */
+        .alt-forecast-panel {
+            border-top: 1px solid var(--border-color);
+            padding-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .forecast-title {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .forecast-pills {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            scrollbar-width: none;
+        }
+        .forecast-pills::-webkit-scrollbar { display: none; }
+
+        .forecast-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 9px;
+            border-radius: var(--radius-sm);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid;
+        }
+
+        .forecast-pill.safe { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+        .forecast-pill.risky { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+        .forecast-pill.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+
+        /* ── SUMMARY BOX ── */
+        .summary-box {
+            padding: 14px 16px;
+            border-radius: var(--radius-lg);
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1.5px solid;
+            margin-top: 8px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .summary-box.safe {
+            background: var(--green-bg);
+            border-color: var(--green-border);
+            color: var(--green);
+        }
+
+        .summary-box.danger {
+            background: var(--red-bg);
+            border-color: var(--red-border);
+            color: var(--red);
+            animation: dangerPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes dangerPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0); }
+            50% { box-shadow: 0 0 16px rgba(248,113,113,0.15); }
+        }
+
+        .summary-icon { font-size: 18px; flex-shrink: 0; }
+
+        .last-update {
+            text-align: center;
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 12px;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .footer a {
+            color: var(--accent-blue);
+            text-decoration: none;
+        }
+
+        /* ── LOADING OVERLAY ── */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.85);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--transition-fast);
+        }
+
+        body.light-mode .loading-overlay {
+            background: rgba(248,250,252,0.85);
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .loader-spinner {
+            width: 38px;
+            height: 38px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .loader-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 700;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.3s ease forwards;
+        }
+    </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text" id="loaderText">Konum tespit ediliyor…</div>
+    </div>
+</div>
+
+<div class="app-container">
+    <header class="header-bar">
+        <div class="header-title-container">
+            <div class="header-badge" id="headerBadge">CANLI RÜZGAR TAKİBİ</div>
+            <h1 class="app-title" id="appTitle">🛸 Drone Rüzgar Güvenliği</h1>
+        </div>
+        <div class="header-actions">
+            <!-- Language Dropdown -->
+            <div class="lang-dropdown-container">
+                <button class="btn-header lang-btn" id="langToggleBtn" title="Language / Dil">🇹🇷</button>
+                <div class="lang-menu" id="langMenu">
+                    <button class="lang-menu-item" data-lang="tr">🇹🇷 Türkçe</button>
+                    <button class="lang-menu-item" data-lang="en">🇬🇧 English</button>
+                    <button class="lang-menu-item" data-lang="es">🇪🇸 Español</button>
+                    <button class="lang-menu-item" data-lang="it">🇮🇹 Italiano</button>
+                    <button class="lang-menu-item" data-lang="fr">🇫🇷 Français</button>
+                    <button class="lang-menu-item" data-lang="de">🇩🇪 Deutsch</button>
+                    <button class="lang-menu-item" data-lang="nl">🇳🇱 Nederlands</button>
+                    <button class="lang-menu-item" data-lang="zh">🇨🇳 简体中文</button>
+                    <button class="lang-menu-item" data-lang="ja">🇯🇵 日本語</button>
+                </div>
+            </div>
+            <button class="btn-header theme-toggle-btn" id="themeToggleBtn" title="Temayı Değiştir">🌙</button>
+        </div>
+    </header>
+
+    <!-- Location Selection Section -->
+    <div class="location-section">
+        <div class="search-container">
+            <div class="search-input-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="locationSearch" placeholder="İl veya ilçe ara (Örn: Afşin)..." autocomplete="off">
+                <div class="suggestions-box" id="suggestionsBox"></div>
+            </div>
+            <button class="btn-gps" id="btnGps">📍 Konumumu Bul</button>
+        </div>
+
+        <!-- Custom Limit Selector -->
+        <div class="limit-container">
+            <div class="limit-header">
+                <span id="limitLabelTitle">Maks. Rüzgar Limiti:</span>
+                <span class="limit-value" id="limitDisplay">15.0 km/sa</span>
+            </div>
+            <div class="limit-slider-row">
+                <input type="range" class="limit-slider" id="limitSlider" min="5" max="40" step="1" value="15">
+            </div>
+        </div>
+
+        <div class="location-status detecting" id="locationStatus">
+            <span class="loc-status-icon" id="locStatusIcon">📡</span>
+            <span class="loc-status-text" id="locStatusText">Konum tespit ediliyor…</span>
+        </div>
+    </div>
+
+    <!-- Info Chips -->
+    <div class="info-bar">
+        <div class="info-chip">
+            <span class="chip-icon">🌍</span>
+            <span id="coordsLabelText">Konum:</span>
+            <span class="chip-value" id="chipCoords">—</span>
+        </div>
+        <div class="info-chip">
+            <span class="chip-icon">🕐</span>
+            <span id="timeLabelText">Saat:</span>
+            <span class="chip-value" id="chipTime">—</span>
+        </div>
+        <div class="info-chip">
+            <span class="chip-icon">⚡</span>
+            <span id="limitLabelText">Limit:</span>
+            <span class="chip-value" id="chipLimitVal" style="color:var(--red);">15.0 km/sa</span>
+        </div>
+    </div>
+
+    <!-- Day Selector (Tabs) -->
+    <div class="day-selector" id="daySelector"></div>
+
+    <!-- Time Slider Section -->
+    <div class="time-slider-container" id="timeSliderContainer">
+        <div class="time-slider-header">
+            <span id="timeSliderLabelTitle">Planlanan Uçuş Saati:</span>
+            <span class="time-slider-value" id="timeSliderDisplay">12:00</span>
+        </div>
+        <div class="time-slider-row">
+            <input type="range" class="time-slider" id="timeSlider" min="0" max="95" step="1" value="48">
+        </div>
+    </div>
+
+    <!-- Altitude Cards Container -->
+    <div class="section-header">
+        <div class="section-title" id="sectionTitleText">📊 İrtifa Bazlı Rüzgar Analizi</div>
+        <button class="refresh-btn" id="refreshBtn">
+            <span class="refresh-icon" style="display:inline-block;">↻</span> <span id="refreshBtnText">Yenile</span>
+        </button>
+    </div>
+    
+    <div class="cards-container" id="cardsContainer">
+        <div style="text-align:center;padding:30px;color:var(--text-muted);font-weight:600;font-size:12px;" id="loadingTextPlaceholder">Veriler yükleniyor…</div>
+    </div>
+
+    <!-- Summary Box -->
+    <div class="summary-box safe" id="summaryBox">
+        <span class="summary-icon">⏳</span>
+        <span class="summary-text" id="summaryTextPlaceholder">Veriler yükleniyor…</span>
+    </div>
+
+    <div class="last-update" id="lastUpdate"></div>
+
+    <footer class="footer">
+        <span id="footerText">Drone Rüzgar Dashboard</span> &middot; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo API</a>
+    </footer>
+</div>
+
+<script type="module">
+
+/* ═══════════════════════════════════════════════════
+   CONSTANTS & CONFIG
+   ═══════════════════════════════════════════════════ */
+
+const CENTER_LNG = 35.5;
+const CENTER_LAT = 39.0;
+
+const ALTITUDES = [
+    { key: '10m',  labelTr: '10 Metre',  labelEn: '10 Meters',  subTr: 'Yer Seviyesi', subEn: 'Ground Level', icon: '🌱', cls: 'ground' },
+    { key: '30m',  labelTr: '30 Metre',  labelEn: '30 Meters',  subTr: 'Hesaplanan',   subEn: 'Calculated',   icon: '🌤️', cls: 'low'    },
+    { key: '80m',  labelTr: '80 Metre',  labelEn: '80 Meters',  subTr: 'Orta İrtifa',  subEn: 'Mid Altitude',  icon: '🌥️', cls: 'mid'    },
+    { key: '120m', labelTr: '120 Metre', labelEn: '120 Meters', subTr: 'Yasal Sınır',  subEn: 'Legal Limit',   icon: '✈️', cls: 'high'   }
+];
+
+const LANG_FLAGS = {
+    tr: '🇹🇷',
+    en: '🇬🇧',
+    es: '🇪🇸',
+    it: '🇮🇹',
+    fr: '🇫🇷',
+    de: '🇩🇪',
+    nl: '🇳🇱',
+    zh: '🇨🇳',
+    ja: '🇯🇵'
+};
+
+const TRANSLATIONS = {
+    tr: {
+        badge: '<span class="pulse-dot"></span>CANLI RÜZGAR TAKİBİ',
+        title: "🛸 Drone Rüzgar Güvenliği",
+        searchPlaceholder: "Konum ara (Örn: Afşin, Madrid)...",
+        gpsButton: "📍 Konumumu Bul",
+        coordsLabel: "Konum:",
+        timeLabel: "Saat:",
+        limitLabel: "Limit:",
+        refreshButton: "Yenile",
+        sectionTitle: "📊 İrtifa Bazlı Rüzgar Analizi",
+        forecastTitle: "Rüzgar Seyri",
+        lastUpdate: "Son güncelleme: ",
+        safeBadge: "GÜVENLİ",
+        riskyBadge: "RİSKLİ",
+        dangerBadge: "UÇURMA!",
+        summarySafe: "ÖZET: Tüm irtifalarda rüzgar limiti altında. <strong>Uçuşa hazır!</strong>",
+        summaryDanger: "ÖZET: Rüzgar hızı limiti aşıldı. <strong>UÇUŞ TEHLİKELİ VEYA RİSKLİ!</strong>",
+        loadingWind: "Rüzgar verileri alınıyor…",
+        gpsSearching: "GPS Konumu aranıyor…",
+        gpsFound: "Mevcut GPS Konumunuz",
+        gpsError: "Konum tespiti başarısız.",
+        gpsNotSupported: "Tarayıcınız konum servisini desteklemiyor.",
+        permissionDenied: "Konum izni reddedildi. Lütfen konum arayın.",
+        selectLocationPrompt: "🔍 Lütfen arama alanından konum seçin (Kesin GPS/Arama koordinatı kullanılır).",
+        noResults: "Sonuç bulunamadı",
+        limitSettingTitle: "Maks. Rüzgar Limiti:",
+        unit: "km/sa",
+        footer: "Drone Rüzgar Dashboard",
+        today: "Bugün",
+        targetTime: "Planlanan Uçuş Saati:",
+        currentWindLabel: "Anlık Rüzgar",
+        forecastWindLabel: "Tahmini Rüzgar"
+    },
+    en: {
+        badge: '<span class="pulse-dot"></span>LIVE WIND TRACKING',
+        title: "🛸 Drone Wind Safety",
+        searchPlaceholder: "Search location (e.g. Afsin, Madrid)...",
+        gpsButton: "📍 Locate Me",
+        coordsLabel: "Coords:",
+        timeLabel: "Time:",
+        limitLabel: "Limit:",
+        refreshButton: "Refresh",
+        sectionTitle: "📊 Altitude Wind Analysis",
+        forecastTitle: "Wind Trend",
+        lastUpdate: "Last update: ",
+        safeBadge: "SAFE",
+        riskyBadge: "RISKY",
+        dangerBadge: "NO FLY!",
+        summarySafe: "SUMMARY: Wind speed is below the limit at all altitudes. <strong>Ready to fly!</strong>",
+        summaryDanger: "SUMMARY: Wind speed exceeds the limit. <strong>FLYING IS DANGEROUS!</strong>",
+        loadingWind: "Fetching wind data…",
+        gpsSearching: "Acquiring GPS location…",
+        gpsFound: "Your current GPS Location",
+        gpsError: "Location detection failed.",
+        gpsNotSupported: "Your browser does not support geolocation.",
+        permissionDenied: "Location permission denied. Please search for a location.",
+        selectLocationPrompt: "🔍 Please select a location from the search box (Uses precise GPS/Search coordinates).",
+        noResults: "No results found",
+        limitSettingTitle: "Max Wind Limit:",
+        unit: "km/h",
+        footer: "Drone Wind Dashboard",
+        today: "Today",
+        targetTime: "Planned Flight Time:",
+        currentWindLabel: "Current Wind",
+        forecastWindLabel: "Forecast Wind"
+    },
+    es: {
+        badge: '<span class="pulse-dot"></span>SEGUIMIENTO DE VIENTO EN VIVO',
+        title: "🛸 Seguridad de Viento para Drones",
+        searchPlaceholder: "Buscar ubicación (Ej: Afsin, Madrid)...",
+        gpsButton: "📍 Ubicarme",
+        coordsLabel: "Coordenadas:",
+        timeLabel: "Hora:",
+        limitLabel: "Límite:",
+        refreshButton: "Actualizar",
+        sectionTitle: "📊 Análisis de Viento por Altitud",
+        forecastTitle: "Tendencia del Viento",
+        lastUpdate: "Última actualización: ",
+        safeBadge: "SEGURO",
+        riskyBadge: "RIESGOSO",
+        dangerBadge: "¡NO VOLAR!",
+        summarySafe: "RESUMEN: El viento está por debajo del límite en todas las altitudes. <strong>¡Listo para volar!</strong>",
+        summaryDanger: "RESUMEN: El viento supera el límite. <strong>¡VOLAR ES PELIGROSO!</strong>",
+        loadingWind: "Obteniendo datos de viento...",
+        gpsSearching: "Buscando ubicación GPS...",
+        gpsFound: "Su ubicación GPS actual",
+        gpsError: "Falló la detección de ubicación.",
+        gpsNotSupported: "Su navegador no soporta geolocalización.",
+        permissionDenied: "Permiso de ubicación denegado. Por favor busque una ubicación.",
+        selectLocationPrompt: "🔍 Seleccione una ubicación en el cuadro de búsqueda (Usa coordenadas precisas de GPS/Búsqueda).",
+        noResults: "No se encontraron resultados",
+        limitSettingTitle: "Límite de Viento Máx:",
+        unit: "km/h",
+        footer: "Panel de Viento para Drones",
+        today: "Hoy",
+        targetTime: "Hora de Vuelo Planificada:",
+        currentWindLabel: "Viento Actual",
+        forecastWindLabel: "Pronóstico"
+    },
+    it: {
+        badge: '<span class="pulse-dot"></span>MONITORAGGIO VENTO IN TEMPO REALE',
+        title: "🛸 Sicurezza del Vento per Droni",
+        searchPlaceholder: "Cerca posizione (Es: Afsin, Madrid)...",
+        gpsButton: "📍 Rileva posizione",
+        coordsLabel: "Coordinate:",
+        timeLabel: "Ora:",
+        limitLabel: "Limite:",
+        refreshButton: "Aggiorna",
+        sectionTitle: "📊 Analisi del Vento per Altitudine",
+        forecastTitle: "Andamento del Vento",
+        lastUpdate: "Ultimo aggiornamento: ",
+        safeBadge: "SICURO",
+        riskyBadge: "RISCHIOSO",
+        dangerBadge: "NON VOLARE!",
+        summarySafe: "RIEPILOGO: Il vento è sotto il limite a tutte le altitudini. <strong>Pronto a volare!</strong>",
+        summaryDanger: "RIEPILOGO: Il vento supera il limite. <strong>VOLARE È PERICOLOSO!</strong>",
+        loadingWind: "Caricamento dati vento...",
+        gpsSearching: "Rilevamento posizione GPS...",
+        gpsFound: "Tua posizione GPS attuale",
+        gpsError: "Rilevamento posizione fallito.",
+        gpsNotSupported: "Il tuo browser non supporta la geolocalizzazione.",
+        permissionDenied: "Permesso di posizione negato. Cerca una posizione.",
+        selectLocationPrompt: "🔍 Seleziona una posizione dalla casella di ricerca (Utilizza coordinate GPS/Ricerca precise).",
+        noResults: "Nessun risultato trovato",
+        limitSettingTitle: "Limite Vento Max:",
+        unit: "km/h",
+        footer: "Dashboard Vento per Droni",
+        today: "Oggi",
+        targetTime: "Orario Volo Pianificato:",
+        currentWindLabel: "Vento Attuale",
+        forecastWindLabel: "Vento Previsto"
+    },
+    fr: {
+        badge: '<span class="pulse-dot"></span>SUIVI DU VENT EN DIRECT',
+        title: "🛸 Sécurité du Vent pour Drones",
+        searchPlaceholder: "Rechercher un lieu (Ex: Afsin, Madrid)...",
+        gpsButton: "📍 Localisez-moi",
+        coordsLabel: "Coordonnées:",
+        timeLabel: "Heure:",
+        limitLabel: "Limite:",
+        refreshButton: "Actualiser",
+        sectionTitle: "📊 Analyse du Vent par Altitude",
+        forecastTitle: "Tendance du Vent",
+        lastUpdate: "Dernière mise à jour: ",
+        safeBadge: "SÉCURISÉ",
+        riskyBadge: "RISQUÉ",
+        dangerBadge: "NE PAS VOLER!",
+        summarySafe: "RÉSUMÉ: Le vent est inférieur à la limite à toutes les altitudes. <strong>Prêt à voler!</strong>",
+        summaryDanger: "RÉSUMÉ: Le vent dépasse la limite. <strong>LE VOL EST DANGEREUX!</strong>",
+        loadingWind: "Obtention des données de vent...",
+        gpsSearching: "Recherche de la position GPS...",
+        gpsFound: "Votre position GPS actuelle",
+        gpsError: "La détection de position a échoué.",
+        gpsNotSupported: "Votre navigateur ne prend pas en charge la géolocalisation.",
+        permissionDenied: "Autorisation de localisation refusée. Veuillez rechercher un lieu.",
+        selectLocationPrompt: "🔍 Veuillez sélectionner un lieu dans la zone de recherche (Utilise des coordonnées GPS/Recherche précises).",
+        noResults: "Aucun résultat trouvé",
+        limitSettingTitle: "Limite de Vent Max:",
+        unit: "km/h",
+        footer: "Tableau de Bord du Vent pour Drone",
+        today: "Auj.",
+        targetTime: "Heure de Vol Planifiée:",
+        currentWindLabel: "Vent Actuel",
+        forecastWindLabel: "Prévisions"
+    },
+    de: {
+        badge: '<span class="pulse-dot"></span>LIVE-WINDÜBERWACHUNG',
+        title: "🛸 Drohnen-Windsicherheit",
+        searchPlaceholder: "Ort suchen (z.B. Afsin, Madrid)...",
+        gpsButton: "📍 Ortung starten",
+        coordsLabel: "Koordinaten:",
+        timeLabel: "Uhrzeit:",
+        limitLabel: "Limit:",
+        refreshButton: "Aktualisieren",
+        sectionTitle: "📊 Windanalyse nach Flughöhe",
+        forecastTitle: "Windtrend",
+        lastUpdate: "Letztes Update: ",
+        safeBadge: "SICHER",
+        riskyBadge: "RISKANT",
+        dangerBadge: "NICHT FLIEGEN!",
+        summarySafe: "ZUSAMMENFASSUNG: Der Wind liegt in allen Höhen unter dem Limit. <strong>Startbereit!</strong>",
+        summaryDanger: "ZUSAMMENFASSUNG: Der Wind überschreitet das Limit. <strong>FLIEGEN IST GEFÄHRLICH!</strong>",
+        loadingWind: "Winddaten werden geladen...",
+        gpsSearching: "GPS-Ortung läuft...",
+        gpsFound: "Ihre aktuelle GPS-Position",
+        gpsError: "Ortung fehlgeschlagen.",
+        gpsNotSupported: "Ihr Browser unterstützt keine Ortung.",
+        permissionDenied: "Ortungsberechtigung verweigert. Bitte suchen Sie einen Ort.",
+        selectLocationPrompt: "🔍 Bitte wählen Sie einen Ort aus (Verwendet präzise GPS-/Suchkoordinaten).",
+        noResults: "Keine Ergebnisse gefunden",
+        limitSettingTitle: "Max. Windlimit:",
+        unit: "km/h",
+        footer: "Drohnen-Wind-Dashboard",
+        today: "Heute",
+        targetTime: "Geplante Flugzeit:",
+        currentWindLabel: "Aktueller Wind",
+        forecastWindLabel: "Prognose"
+    },
+    nl: {
+        badge: '<span class="pulse-dot"></span>LIVE WINDMETING',
+        title: "🛸 Drone Windveiligheid",
+        searchPlaceholder: "Zoek locatie (bijv. Afsin, Madrid)...",
+        gpsButton: "📍 Zoek mijn locatie",
+        coordsLabel: "Coördinaten:",
+        timeLabel: "Tijd:",
+        limitLabel: "Limiet:",
+        refreshButton: "Vernieuwen",
+        sectionTitle: "📊 Windanalyse per Hoogte",
+        forecastTitle: "Windtrend",
+        lastUpdate: "Laatste update: ",
+        safeBadge: "VEILIG",
+        riskyBadge: "RISICOVOL",
+        dangerBadge: "NIET VLIEGEN!",
+        summarySafe: "SAMENVATTING: Wind is onder de limiet op alle hoogtes. <strong>Klaar om te vliegen!</strong>",
+        summaryDanger: "SAMENVATTING: Wind overschrijdt de limiet. <strong>VLIEGEN IS GEVAARLIJK!</strong>",
+        loadingWind: "Windgegevens ophalen...",
+        gpsSearching: "GPS-locatie zoeken...",
+        gpsFound: "Uw huidige GPS-locatie",
+        gpsError: "Locatiebepaling mislukt.",
+        gpsNotSupported: "Uw browser ondersteunt geen geolocatie.",
+        permissionDenied: "Locatietoestemming geweigerd. Zoek handmatig een locatie.",
+        selectLocationPrompt: "🔍 Selecteer een locatie via het zoekveld (Gebruikt nauwkeurige GPS-/zoekcoördinaten).",
+        noResults: "Geen resultaten gevonden",
+        limitSettingTitle: "Max. Windlimiet:",
+        unit: "km/h",
+        footer: "Drone Wind Dashboard",
+        today: "Vandaag",
+        targetTime: "Geplande Vliegtijd:",
+        currentWindLabel: "Actuele Wind",
+        forecastWindLabel: "Prognose"
+    },
+    zh: {
+        badge: '<span class="pulse-dot"></span>实时风速监测',
+        title: "🛸 无人机风速安全助手",
+        searchPlaceholder: "搜索位置（如：Afsin、马德里）...",
+        gpsButton: "📍 获取定位",
+        coordsLabel: "经纬度:",
+        timeLabel: "时间:",
+        limitLabel: "限制:",
+        refreshButton: "刷新",
+        sectionTitle: "📊 不同高度风速分析",
+        forecastTitle: "风速走向",
+        lastUpdate: "最后更新时间：",
+        safeBadge: "安全",
+        riskyBadge: "有风险",
+        dangerBadge: "禁止飞行!",
+        summarySafe: "总结：所有高度的风速均低于限制。<strong>可以安全飞行！</strong>",
+        summaryDanger: "总结：风速已超过安全限制。<strong>飞行十分危险！</strong>",
+        loadingWind: "正在获取风速数据...",
+        gpsSearching: "正在获取GPS定位...",
+        gpsFound: "您当前的GPS位置",
+        gpsError: "获取定位失败。",
+        gpsNotSupported: "您的浏览器不支持地理定位。",
+        permissionDenied: "拒绝获取定位权限。请在上方搜索栏查找位置。",
+        selectLocationPrompt: "🔍 请在上方搜索栏中选择位置（使用精确的 GPS/搜索坐标）。",
+        noResults: "未找到结果",
+        limitSettingTitle: "最大风速限制:",
+        unit: "公里/小时",
+        footer: "无人机风速控制面板",
+        today: "今天",
+        targetTime: "计划飞行时间:",
+        currentWindLabel: "实时风速",
+        forecastWindLabel: "预测风速"
+    },
+    ja: {
+        badge: '<span class="pulse-dot"></span>リアルタイム風速監視',
+        title: "🛸 ドローン風速安全計",
+        searchPlaceholder: "場所を検索（例：Afsin、マドリード）...",
+        gpsButton: "📍 現在地を取得",
+        coordsLabel: "座標:",
+        timeLabel: "時刻:",
+        limitLabel: "限界値:",
+        refreshButton: "更新",
+        sectionTitle: "📊 高度別風速分析",
+        forecastTitle: "風速推移",
+        lastUpdate: "最終更新：",
+        safeBadge: "安全",
+        riskyBadge: "注意",
+        dangerBadge: "飛行禁止!",
+        summarySafe: "要約：すべての高度で風速が制限値未満です。<strong>飛行可能です！</strong>",
+        summaryDanger: "要約：風速が制限値を超えています。<strong>飛行は危険です！</strong>",
+        loadingWind: "風速データを取得中...",
+        gpsSearching: "GPS位置情報を取得中...",
+        gpsFound: "現在のGPS位置情報",
+        gpsError: "位置情報の取得に失敗しました。",
+        gpsNotSupported: "お使いのブラウザは位置情報 service に対応していません。",
+        permissionDenied: "位置情報の利用が拒否されました。検索ボックスをご利用ください。",
+        selectLocationPrompt: "🔍 検索ボックスから場所を選択してください（正確なGPS/検索座標を使用します）。",
+        noResults: "結果が見つかりません",
+        limitSettingTitle: "最大風速制限:",
+        unit: "km/h",
+        footer: "ドローン風速ダッシュボード",
+        today: "今日",
+        targetTime: "計画飛行時間:",
+        currentWindLabel: "現在の風速",
+        forecastWindLabel: "予測風速"
+    }
+};
+
+const MAJOR_LOCATIONS = [
+    { name: 'Afşin', province: 'Kahramanmaraş', lat: 38.2438, lng: 36.9141 },
+    { name: 'Onikişubat', province: 'Kahramanmaraş', lat: 37.5750, lng: 36.9167 },
+    { name: 'Dulkadiroğlu', province: 'Kahramanmaraş', lat: 37.5850, lng: 36.9350 },
+    { name: 'Elbistan', province: 'Kahramanmaraş', lat: 38.2000, lng: 37.1833 },
+    { name: 'Göksun', province: 'Kahramanmaraş', lat: 38.0167, lng: 36.5000 },
+    { name: 'Kadıköy', province: 'İstanbul', lat: 40.9908, lng: 29.0244 },
+    { name: 'Beşiktaş', province: 'İstanbul', lat: 41.0428, lng: 29.0075 },
+    { name: 'Çankaya', province: 'Ankara', lat: 39.9208, lng: 32.8541 },
+    { name: 'Konak', province: 'İzmir', lat: 38.4189, lng: 27.1287 },
+    { name: 'Merkez', province: 'Antalya', lat: 36.8848, lng: 30.7040 },
+    { name: 'Nilüfer', province: 'Bursa', lat: 40.2167, lng: 28.9500 },
+    { name: 'Seyhan', province: 'Adana', lat: 36.9850, lng: 35.3250 }
+];
+
+// App State
+let userLat = null, userLon = null;
+let geoLat = null, geoLon = null;
+let refreshInterval = null;
+let locationSource = 'none'; // 'geo', 'search', 'none'
+let maxWindLimit = 15.0; // Dynamic limit set by user
+let currentLang = 'tr'; // Language
+let cachedWindData = null; // Stored to prevent redundant fetches on slider move
+let selectedDayIndex = 0; // 0 to 6
+let selectedHour = new Date().getHours(); // 0 to 23
+let selectedMinute = 0; // 0, 15, 30, 45
+
+/* ═══════════════════════════════════════════════════
+   THEME MANAGER
+   ═══════════════════════════════════════════════════ */
+
+const ThemeManager = {
+    init() {
+        const themeBtn = document.getElementById('themeToggleBtn');
+        themeBtn.addEventListener('click', () => this.toggleTheme());
+
+        const savedTheme = localStorage.getItem('theme');
+        const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+
+        if (savedTheme === 'light' || (!savedTheme && prefersLight)) {
+            document.body.classList.add('light-mode');
+            themeBtn.textContent = '☀️';
+        } else {
+            document.body.classList.remove('light-mode');
+            themeBtn.textContent = '🌙';
+        }
+    },
+
+    toggleTheme() {
+        const themeBtn = document.getElementById('themeToggleBtn');
+        const isLight = document.body.classList.toggle('light-mode');
+        localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        themeBtn.textContent = isLight ? '☀️' : '🌙';
+    }
+};
+
+/* ═══════════════════════════════════════════════════
+   LANGUAGE & LOCALIZATION
+   ═══════════════════════════════════════════════════ */
+
+const LanguageManager = {
+    init() {
+        const langBtn = document.getElementById('langToggleBtn');
+        const langMenu = document.getElementById('langMenu');
+
+        langBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            langMenu.classList.toggle('active');
+        });
+
+        document.addEventListener('click', () => {
+            langMenu.classList.remove('active');
+        });
+
+        document.querySelectorAll('.lang-menu-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const selectedLang = item.getAttribute('data-lang');
+                currentLang = selectedLang;
+                localStorage.setItem('lang', selectedLang);
+                langBtn.textContent = LANG_FLAGS[selectedLang];
+                langMenu.classList.remove('active');
+                
+                this.updateUIStrings();
+                renderDaySelector();
+                
+                if (cachedWindData) {
+                    renderWindData(cachedWindData);
+                }
+            });
+        });
+
+        // Load language preference
+        const savedLang = localStorage.getItem('lang');
+        if (savedLang && LANG_FLAGS[savedLang]) {
+            currentLang = savedLang;
+        } else {
+            // Auto detect browser language
+            const navLang = (navigator.language || navigator.userLanguage || 'en').substring(0, 2);
+            currentLang = LANG_FLAGS[navLang] ? navLang : 'en';
+        }
+        langBtn.textContent = LANG_FLAGS[currentLang];
+        this.updateUIStrings();
+    },
+
+    updateUIStrings() {
+        const t = TRANSLATIONS[currentLang];
+        
+        // Static elements
+        document.getElementById('headerBadge').innerHTML = t.badge;
+        document.getElementById('appTitle').textContent = t.title;
+        document.getElementById('locationSearch').placeholder = t.searchPlaceholder;
+        document.getElementById('btnGps').textContent = t.gpsButton;
+        document.getElementById('limitLabelTitle').textContent = t.limitSettingTitle;
+        document.getElementById('coordsLabelText').textContent = t.coordsLabel;
+        document.getElementById('timeLabelText').textContent = t.timeLabel;
+        document.getElementById('limitLabelText').textContent = t.limitLabel;
+        document.getElementById('sectionTitleText').textContent = t.sectionTitle;
+        document.getElementById('refreshBtnText').textContent = t.refreshButton;
+        document.getElementById('footerText').textContent = t.footer;
+        document.getElementById('timeSliderLabelTitle').textContent = t.targetTime;
+
+        // Dynamic strings
+        document.getElementById('chipLimitVal').textContent = `${maxWindLimit.toFixed(1)} ${t.unit}`;
+        document.getElementById('limitDisplay').textContent = `${maxWindLimit.toFixed(1)} ${t.unit}`;
+
+        // Status messages
+        const statusEl = document.getElementById('locationStatus');
+        if (statusEl.classList.contains('detecting')) {
+            document.getElementById('locStatusText').textContent = t.gpsSearching;
+        } else if (statusEl.classList.contains('detected')) {
+            document.getElementById('locStatusText').textContent = `${t.gpsFound} (${userLat}°, ${userLon}°)`;
+        } else if (statusEl.classList.contains('error')) {
+            if (document.getElementById('locStatusText').textContent.includes('GPS') || 
+                document.getElementById('locStatusText').textContent.includes('konum') || 
+                document.getElementById('locStatusText').textContent.includes('location')) {
+                document.getElementById('locStatusText').textContent = t.gpsError;
+            }
+        }
+
+        // Placeholder texts
+        const loadingPlaceholder = document.getElementById('loadingTextPlaceholder');
+        if (loadingPlaceholder) {
+            loadingPlaceholder.textContent = t.selectLocationPrompt;
+        }
+        const summaryPlaceholder = document.getElementById('summaryTextPlaceholder');
+        if (summaryPlaceholder) {
+            summaryPlaceholder.textContent = t.selectLocationPrompt;
+        }
+    }
+};
+
+/* ═══════════════════════════════════════════════════
+   WIND LIMIT MANAGER
+   ═══════════════════════════════════════════════════ */
+
+const LimitManager = {
+    init() {
+        const slider = document.getElementById('limitSlider');
+        const display = document.getElementById('limitDisplay');
+
+        // Load limit preference
+        const savedLimit = localStorage.getItem('maxWindLimit');
+        if (savedLimit) {
+            maxWindLimit = parseFloat(savedLimit);
+            slider.value = maxWindLimit;
+        }
+
+        this.updateDisplay();
+
+        slider.addEventListener('input', (e) => {
+            maxWindLimit = parseFloat(e.target.value);
+            localStorage.setItem('maxWindLimit', maxWindLimit);
+            this.updateDisplay();
+            
+            // Re-render local data instantly
+            if (cachedWindData) {
+                renderWindData(cachedWindData);
+            }
+        });
+    },
+
+    updateDisplay() {
+        const t = TRANSLATIONS[currentLang];
+        document.getElementById('limitDisplay').textContent = `${maxWindLimit.toFixed(1)} ${t.unit}`;
+        document.getElementById('chipLimitVal').textContent = `${maxWindLimit.toFixed(1)} ${t.unit}`;
+    }
+};
+
+/* ═══════════════════════════════════════════════════
+   TIME SLIDER MANAGER (15-MINUTE INTERVALS)
+   ═══════════════════════════════════════════════════ */
+
+const TimeSliderManager = {
+    init() {
+        const slider = document.getElementById('timeSlider');
+        const display = document.getElementById('timeSliderDisplay');
+
+        // Initialize slider to current hour rounded to nearest 15 mins
+        const now = new Date();
+        const currentHour = now.getHours();
+        const currentMinute = now.getMinutes();
+        const nearestQuarter = Math.round(currentMinute / 15);
+        
+        let h = currentHour;
+        let q = nearestQuarter;
+        if (q === 4) {
+            q = 0;
+            h = (h + 1) % 24;
+        }
+
+        const initialSliderVal = h * 4 + q;
+        slider.value = initialSliderVal;
+
+        selectedHour = h;
+        selectedMinute = q * 15;
+        display.textContent = padTime(selectedHour) + ':' + padTime(selectedMinute);
+
+        slider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            selectedHour = Math.floor(val / 4);
+            selectedMinute = (val % 4) * 15;
+            
+            display.textContent = padTime(selectedHour) + ':' + padTime(selectedMinute);
+            
+            if (cachedWindData) {
+                renderWindData(cachedWindData);
+            }
+        });
+    },
+
+    updateDisplay() {
+        const display = document.getElementById('timeSliderDisplay');
+        display.textContent = padTime(selectedHour) + ':' + padTime(selectedMinute);
+    }
+};
+
+/* ═══════════════════════════════════════════════════
+   DAY SELECTOR GENERATOR
+   ═══════════════════════════════════════════════════ */
+
+function renderDaySelector() {
+    const daySelector = document.getElementById('daySelector');
+    daySelector.innerHTML = '';
+    const now = new Date();
+    const t = TRANSLATIONS[currentLang];
+
+    for (let i = 0; i < 7; i++) {
+        const futureDate = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
+        
+        const dayChip = document.createElement('button');
+        dayChip.className = `day-chip ${i === selectedDayIndex ? 'active' : ''}`;
+        dayChip.addEventListener('click', () => {
+            selectedDayIndex = i;
+            
+            document.querySelectorAll('.day-chip').forEach((c, idx) => {
+                c.classList.toggle('active', idx === i);
+            });
+            
+            if (cachedWindData) {
+                renderWindData(cachedWindData);
+            }
+        });
+
+        const dayNameText = i === 0 ? t.today : new Intl.DateTimeFormat(currentLang, { weekday: 'short' }).format(futureDate);
+        const dayDateText = new Intl.DateTimeFormat(currentLang, { day: 'numeric', month: 'short' }).format(futureDate);
+
+        dayChip.innerHTML = `
+            <span class="day-name">${dayNameText}</span>
+            <span class="day-date">${dayDateText}</span>
+        `;
+        daySelector.appendChild(dayChip);
+    }
+}
+
+/* ═══════════════════════════════════════════════════
+   WIND DATA LOGIC
+   ═══════════════════════════════════════════════════ */
+
+function windClass(speed) {
+    if (speed < maxWindLimit * 0.67) return 'safe';
+    if (speed < maxWindLimit) return 'risky';
+    return 'danger';
+}
+
+function windLabel(speed) {
+    const t = TRANSLATIONS[currentLang];
+    if (speed < maxWindLimit * 0.67) return `${t.safeBadge} 🟢`;
+    if (speed < maxWindLimit) return `${t.riskyBadge} 🟡`;
+    return `${t.dangerBadge} ❌`;
+}
+
+function fmt(v) { return parseFloat(v).toFixed(1); }
+function padTime(n) { return String(n).padStart(2, '0'); }
+function calc30m(w10, w80) { return w10 + ((w80 - w10) * 0.28); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// Robust Interpolator at any fractional hour (e.g. 10.25)
+function getWindAtFractionalHour(dayIdx, fractionalHour, hourly) {
+    const totalHours = dayIdx * 24 + fractionalHour;
+    const idx0 = Math.min(Math.floor(totalHours), 167);
+    const idx1 = Math.min(idx0 + 1, 167);
+    const frac = idx0 === idx1 ? 0 : (totalHours - idx0);
+    
+    const w10 = lerp(hourly.wind_speed_10m[idx0], hourly.wind_speed_10m[idx1], frac);
+    const w80 = lerp(hourly.wind_speed_80m[idx0], hourly.wind_speed_80m[idx1], frac);
+    const w120 = lerp(hourly.wind_speed_120m[idx0], hourly.wind_speed_120m[idx1], frac);
+    const w30 = calc30m(w10, w80);
+    
+    return { '10m': w10, '30m': w30, '80m': w80, '120m': w120 };
+}
+
+function getNextQuarters(now) {
+    const quarters = [];
+    const ms = now.getTime();
+    const msIn15 = 15 * 60 * 1000;
+    let next = Math.ceil(ms / msIn15) * msIn15;
+    if (next === ms) next += msIn15;
+    for (let q = 0; q < 3; q++) quarters.push(new Date(next + q * msIn15));
+    return quarters;
+}
+
+function showLoading(show, text) {
+    const overlay = document.getElementById('loadingOverlay');
+    if (text) document.getElementById('loaderText').textContent = text;
+    overlay.classList.toggle('active', show);
+}
+
+async function fetchWindData() {
+    if (!userLat || !userLon) return;
+
+    const t = TRANSLATIONS[currentLang];
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${userLat}&longitude=${userLon}&current=wind_speed_10m,wind_speed_80m,wind_speed_120m&hourly=wind_speed_10m,wind_speed_80m,wind_speed_120m&wind_speed_unit=kmh&timezone=auto`;
+
+    showLoading(true, t.loadingWind);
+
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('API Hatası: ' + res.status);
+        const data = await res.json();
+        cachedWindData = data; // Cache data response
+        renderWindData(data);
+    } catch (err) {
+        document.getElementById('cardsContainer').innerHTML =
+            `<div style="text-align:center;padding:30px;color:var(--red);font-weight:700;">❌ ${err.message}</div>`;
+        document.getElementById('summaryBox').className = 'summary-box danger';
+        document.getElementById('summaryBox').innerHTML =
+            '<span class="summary-icon">❌</span><span class="summary-text">Hava durumu verisi alınamadı. / Could not fetch weather data.</span>';
+    } finally {
+        showLoading(false);
+    }
+}
+
+function renderWindData(data) {
+    const now = new Date();
+    const current = data.current;
+    const hourly = data.hourly;
+    const t = TRANSLATIONS[currentLang];
+
+    // Compute base fractional hour for selected time
+    const baseFractionalHour = selectedHour + selectedMinute / 60;
+    
+    // Wind speeds for selected time (interpolated)
+    const selectedWinds = getWindAtFractionalHour(selectedDayIndex, baseFractionalHour, hourly);
+
+    // 15-minute intervals forecast relative to the selected time
+    const w_15 = getWindAtFractionalHour(selectedDayIndex, baseFractionalHour + 0.25, hourly);
+    const w_30 = getWindAtFractionalHour(selectedDayIndex, baseFractionalHour + 0.50, hourly);
+    const w_45 = getWindAtFractionalHour(selectedDayIndex, baseFractionalHour + 0.75, hourly);
+
+    const formatTimeOffset = (mins) => {
+        let h = selectedHour;
+        let m = selectedMinute + mins;
+        while (m >= 60) {
+            h = (h + 1) % 24;
+            m = m - 60;
+        }
+        return padTime(h) + ':' + padTime(m);
+    };
+
+    const forecasts = [
+        { time: formatTimeOffset(15), winds: w_15 },
+        { time: formatTimeOffset(30), winds: w_30 },
+        { time: formatTimeOffset(45), winds: w_45 }
+    ];
+
+    let anyDanger = false;
+    let containerHTML = '';
+
+    const currentHour = now.getHours();
+    const nearestQuarter = Math.round(now.getMinutes() / 15) * 15;
+    const isActuallyNow = (selectedDayIndex === 0 && selectedHour === currentHour && selectedMinute === (nearestQuarter % 60));
+
+    ALTITUDES.forEach((alt, idx) => {
+        const speed = selectedWinds[alt.key];
+        const cls = windClass(speed);
+        const label = windLabel(speed);
+        const displayLabel = currentLang === 'tr' ? alt.labelTr : alt.labelEn;
+        const displaySub = currentLang === 'tr' ? alt.subTr : alt.subEn;
+        const windTypeLabel = isActuallyNow ? t.currentWindLabel : t.forecastWindLabel;
+
+        if (speed >= maxWindLimit) anyDanger = true;
+
+        let forecastHTML = '';
+        forecasts.forEach(qf => {
+            const qs = qf.winds[alt.key];
+            forecastHTML += `<span class="forecast-pill ${windClass(qs)}">🕒 ${qf.time} &rarr; ${fmt(qs)} ${t.unit}</span>`;
+        });
+
+        containerHTML += `
+        <div class="alt-card animate-in" style="animation-delay:${idx*0.06}s">
+            <div class="alt-card-header">
+                <div class="alt-info">
+                    <div class="alt-icon ${alt.cls}">${alt.icon}</div>
+                    <div class="alt-titles">
+                        <span class="alt-title">${displayLabel}</span>
+                        <span class="alt-sub">${displaySub}</span>
+                    </div>
+                </div>
+                <div class="alt-wind-speed">
+                    <span class="wind-value color-${cls}">${fmt(speed)}</span>
+                    <span class="wind-unit">${t.unit}</span>
+                    <span class="wind-badge ${cls}">${label}</span>
+                </div>
+            </div>
+            <div class="alt-forecast-panel">
+                <span class="forecast-title">${windTypeLabel} | ${t.forecastTitle}</span>
+                <div class="forecast-pills">${forecastHTML}</div>
+            </div>
+        </div>`;
+    });
+
+    document.getElementById('cardsContainer').innerHTML = containerHTML;
+
+    const summaryBox = document.getElementById('summaryBox');
+    if (anyDanger) {
+        summaryBox.className = 'summary-box danger';
+        summaryBox.innerHTML = `<span class="summary-icon">🔥</span><span class="summary-text">${t.summaryDanger}</span>`;
+    } else {
+        summaryBox.className = 'summary-box safe';
+        summaryBox.innerHTML = `<span class="summary-icon">🎉</span><span class="summary-text">${t.summarySafe}</span>`;
+    }
+
+    document.getElementById('chipTime').textContent =
+        padTime(now.getHours()) + ':' + padTime(now.getMinutes()) + ':' + padTime(now.getSeconds());
+    document.getElementById('lastUpdate').textContent =
+        t.lastUpdate + now.toLocaleString(currentLang === 'zh' ? 'zh-CN' : currentLang === 'ja' ? 'ja-JP' : 'en-US');
+}
+
+/* ═══════════════════════════════════════════════════
+   LOCATION & GEOLOCATION
+   ═══════════════════════════════════════════════════ */
+
+function initGeolocation() {
+    const t = TRANSLATIONS[currentLang];
+    showLoading(true, t.gpsSearching);
+    document.getElementById('locationStatus').className = 'location-status detecting';
+    document.getElementById('locStatusIcon').textContent = '📡';
+    document.getElementById('locStatusText').textContent = t.gpsSearching;
+
+    if (!navigator.geolocation) {
+        handleGeoError(t.gpsNotSupported);
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        function(position) {
+            geoLat = position.coords.latitude.toFixed(4);
+            geoLon = position.coords.longitude.toFixed(4);
+            userLat = geoLat;
+            userLon = geoLon;
+            locationSource = 'geo';
+
+            document.getElementById('chipCoords').textContent = userLat + '°, ' + userLon + '°';
+            document.getElementById('locationStatus').className = 'location-status detected';
+            document.getElementById('locStatusIcon').textContent = '✅';
+            document.getElementById('locStatusText').textContent = `${t.gpsFound} (${userLat}°, ${userLon}°)`;
+
+            fetchWindData();
+
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(fetchWindData, 3 * 60 * 1000);
+        },
+        function(error) {
+            let msg = t.gpsError;
+            if (error.code === error.PERMISSION_DENIED) {
+                msg = t.permissionDenied;
+            }
+            handleGeoError(msg);
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 }
+    );
+}
+
+function handleGeoError(message) {
+    const t = TRANSLATIONS[currentLang];
+    showLoading(false);
+    document.getElementById('locationStatus').className = 'location-status error';
+    document.getElementById('locStatusIcon').textContent = '⚠️';
+    document.getElementById('locStatusText').textContent = message;
+    document.getElementById('chipCoords').textContent = '—';
+    
+    document.getElementById('cardsContainer').innerHTML =
+        `<div style="text-align:center;padding:30px;color:var(--text-secondary);font-weight:600;font-size:12px;">${t.selectLocationPrompt}</div>`;
+    document.getElementById('summaryBox').className = 'summary-box safe';
+    document.getElementById('summaryBox').innerHTML =
+        `<span class="summary-icon">📍</span><span class="summary-text">${t.selectLocationPrompt}</span>`;
+}
+
+function useMyLocation() {
+    document.getElementById('locationSearch').value = '';
+    initGeolocation();
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTOCOMPLETE SEARCH (EXACT GEOCODING API - NO ESTIMATION)
+   ═══════════════════════════════════════════════════ */
+
+const SearchManager = {
+    debounceTimer: null,
+
+    init() {
+        const searchInput = document.getElementById('locationSearch');
+        const suggestionsBox = document.getElementById('suggestionsBox');
+
+        searchInput.addEventListener('input', () => this.onSearchInput());
+        searchInput.addEventListener('focus', () => this.onSearchInput());
+        
+        // Hide when click outside
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+                suggestionsBox.classList.remove('active');
+            }
+        });
+    },
+
+    normalizeText(str) {
+        return str
+            .toLowerCase()
+            .replace(/ı/g, 'i')
+            .replace(/ğ/g, 'g')
+            .replace(/ü/g, 'u')
+            .replace(/ş/g, 's')
+            .replace(/ö/g, 'o')
+            .replace(/ç/g, 'c');
+    },
+
+    onSearchInput() {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => {
+            this.doSearch();
+        }, 350);
+    },
+
+    async doSearch() {
+        const input = document.getElementById('locationSearch');
+        const query = this.normalizeText(input.value.trim());
+        const suggestionsBox = document.getElementById('suggestionsBox');
+        const t = TRANSLATIONS[currentLang];
+
+        if (!query) {
+            suggestionsBox.innerHTML = '';
+            suggestionsBox.classList.remove('active');
+            return;
+        }
+
+        // 1. Search local exact major locations
+        const localMatches = MAJOR_LOCATIONS.filter(loc => {
+            const nameMatch = this.normalizeText(loc.name).includes(query);
+            const provMatch = this.normalizeText(loc.province).includes(query);
+            return nameMatch || provMatch;
+        }).map(loc => ({
+            label: `${loc.name}, ${loc.province}`,
+            lat: loc.lat,
+            lng: loc.lng
+        }));
+
+        // 2. Search Open-Meteo global geocoding database (100% exact, no fallbacks)
+        let apiMatches = [];
+        try {
+            const apiLang = currentLang === 'zh' ? 'zh' : currentLang === 'ja' ? 'ja' : 'en';
+            const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=${apiLang}&format=json`;
+            const res = await fetch(url);
+            if (res.ok) {
+                const json = await res.json();
+                if (json.results && json.results.length > 0) {
+                    apiMatches = json.results.map(item => {
+                        const parts = [item.name];
+                        if (item.admin1 && item.admin1 !== item.name) parts.push(item.admin1);
+                        if (item.country) parts.push(item.country);
+                        return {
+                            label: parts.join(', '),
+                            lat: item.latitude,
+                            lng: item.longitude
+                        };
+                    });
+                }
+            }
+        } catch (e) {
+            console.warn('Geocoding API search failed, using local offline data only.', e);
+        }
+
+        // Combine unique items
+        const combined = [...localMatches];
+        apiMatches.forEach(apiItem => {
+            const exists = combined.some(localItem => 
+                Math.abs(localItem.lat - apiItem.lat) < 0.005 && 
+                Math.abs(localItem.lng - apiItem.lng) < 0.005
+            );
+            if (!exists) {
+                combined.push(apiItem);
+            }
+        });
+
+        const finalMatches = combined.slice(0, 8);
+
+        if (finalMatches.length === 0) {
+            suggestionsBox.innerHTML = `<div style="padding:12px; font-size:12px; color:var(--text-muted); text-align:center;">${t.noResults}</div>`;
+            suggestionsBox.classList.add('active');
+            return;
+        }
+
+        suggestionsBox.innerHTML = '';
+        finalMatches.forEach(item => {
+            const el = document.createElement('div');
+            el.className = 'suggestion-item';
+            el.innerHTML = `<span class="marker">📍</span>${item.label}`;
+            el.addEventListener('click', () => {
+                input.value = item.label;
+                suggestionsBox.classList.remove('active');
+                this.selectLocation(item);
+            });
+            suggestionsBox.appendChild(el);
+        });
+        suggestionsBox.classList.add('active');
+    },
+
+    selectLocation(item) {
+        locationSource = 'search';
+        userLat = parseFloat(item.lat).toFixed(4);
+        userLon = parseFloat(item.lng).toFixed(4);
+        
+        const displayLabel = currentLang === 'tr' ? item.labelTr : item.labelEn;
+
+        const statusEl = document.getElementById('locationStatus');
+        statusEl.className = 'location-status map-selected';
+        document.getElementById('locStatusIcon').textContent = '🗺️';
+        document.getElementById('locStatusText').textContent = displayLabel;
+        document.getElementById('chipCoords').textContent = userLat + '°, ' + userLon + '°';
+
+        fetchWindData();
+    }
+};
+
+/* ═══════════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════════ */
+
+ThemeManager.init();
+LanguageManager.init();
+LimitManager.init();
+TimeSliderManager.init();
+renderDaySelector();
+SearchManager.init();
+
+document.getElementById('refreshBtn').addEventListener('click', () => {
+    if (!userLat || !userLon) return;
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('spinning');
+    fetchWindData().finally(() => setTimeout(() => btn.classList.remove('spinning'), 600));
+});
+
+document.getElementById('btnGps').addEventListener('click', useMyLocation);
+
+// Start with GPS lookup
+initGeolocation();
+
+</script>
+</body>
+</html>
